@@ -308,6 +308,43 @@ void handleControlVector(const Config& cfg, LinkGate& gate, XMLEle* root,
 
 
 
+// Sets up everything the loop needs from an already-validated Config:
+// log level and name, mailboxes, the XML parser, link directories.
+// Installs NO signal handlers (the caller owns those: safer_init() for the
+// standalone program, the MagAOXApp framework for the MagAOX app).
+// Returns 0 on success, nonzero on failure (already logged).
+int safer_setup(const Config& cfg) {
+    setLogLevel(cfg.verbose);
+    setLogName(cfg.name);
+
+    g_s.inboundMailbox.reset(new FileMailbox(cfg.inboundDir));
+    g_s.outboundMailbox.reset(new FileMailbox(cfg.outboundDir));
+
+    // VERIFY: parseXMLChunk's exact return contract isn't documented
+    // in the lilxml.h we have (no doc comment on that declaration).
+    // Assumed here, based on common liblilxml usage: returns a
+    // NULL-terminated array of complete top-level XMLEle* parsed from
+    // the accumulated stream so far (any incomplete trailing fragment
+    // is retained internally in the LilXML* context for the next
+    // call); caller owns the returned elements and must delXMLEle()
+    // each one once done with it. If MagAO-X's fork differs (e.g. a
+    // separate count rather than NULL-termination, or different
+    // ownership), safer_pass()'s (D.2) handling below needs adjusting.
+    g_s.lp = newLilXML();
+    if (g_s.lp == nullptr) {
+        logErr("newLilXML() failed");
+        return 1;
+    }
+
+    g_s.fd = -1;
+    g_s.needReconnect = true;
+    g_s.outboundLinkDir = cfg.outboundLinkDirResolved();
+    g_s.inboundLinkDir = cfg.inboundLinkDirResolved();
+    g_s.firstLap = true;
+    g_s.initialized = true;
+    return 0;
+}
+
 // Parses the command line, validates it, and sets up everything the loop
 // needs. On -h, a bad command line, or a setup failure it records the
 // exit code and sets g_s.shutdownRequested so main()'s loop never runs.
@@ -340,36 +377,10 @@ void safer_init(int argc, char** argv, Config& cfg) {
     }
 
     installShutdownHandlers();
-    setLogLevel(cfg.verbose);
-    setLogName(cfg.name);
-
-    g_s.inboundMailbox.reset(new FileMailbox(cfg.inboundDir));
-    g_s.outboundMailbox.reset(new FileMailbox(cfg.outboundDir));
-
-    // VERIFY: parseXMLChunk's exact return contract isn't documented
-    // in the lilxml.h we have (no doc comment on that declaration).
-    // Assumed here, based on common liblilxml usage: returns a
-    // NULL-terminated array of complete top-level XMLEle* parsed from
-    // the accumulated stream so far (any incomplete trailing fragment
-    // is retained internally in the LilXML* context for the next
-    // call); caller owns the returned elements and must delXMLEle()
-    // each one once done with it. If MagAO-X's fork differs (e.g. a
-    // separate count rather than NULL-termination, or different
-    // ownership), safer_pass()'s (D.2) handling below needs adjusting.
-    g_s.lp = newLilXML();
-    if (g_s.lp == nullptr) {
-        logErr("newLilXML() failed");
+    if (safer_setup(cfg) != 0) {
         g_s.exitCode = 1;
         g_s.shutdownRequested = 1;
-        return;
     }
-
-    g_s.fd = -1;
-    g_s.needReconnect = true;
-    g_s.outboundLinkDir = cfg.outboundLinkDirResolved();
-    g_s.inboundLinkDir = cfg.inboundLinkDirResolved();
-    g_s.firstLap = true;
-    g_s.initialized = true;
 }
 
 // One lap of the loop (steps A-D); what used to be the body of
@@ -632,6 +643,11 @@ void safer_pass(const Config& cfg) {
 
 }
 
+// True iff connected to indiserver and the getProperties request was sent.
+bool safer_connected() {
+    return g_s.initialized && g_s.fd >= 0 && !g_s.needReconnect;
+}
+
 // True once a shutdown was requested (signal, -h, or a startup failure):
 // main()'s loop runs while this is false.
 bool safer_done() { return g_s.shutdownRequested != 0; }
@@ -651,12 +667,3 @@ int safer_shutdown() {
 }
 
 } // namespace saf
-
-int main(int argc, char** argv) {
-    saf::Config cfg;
-    saf::safer_init(argc, argv, cfg);
-    while (!saf::safer_done()) {
-        saf::safer_pass(cfg);
-    }
-    return saf::safer_shutdown();
-}

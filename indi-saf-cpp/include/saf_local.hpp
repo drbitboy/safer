@@ -54,14 +54,23 @@ namespace saf {
 //     while (!safer_done()) safer_pass(cfg);
 //     return safer_shutdown();
 
-// Parses and validates the command line, then sets up the loop (signal
-// handlers, logging, mailboxes, XML parser). On -h, a bad command line or
+// Sets up the loop from an already-validated Config: log level and name,
+// mailboxes, XML parser, link directories. Installs no signal handlers.
+// Returns 0, or nonzero on failure (already logged). Used by safer_init()
+// and by the MagAOX app, which supplies its own Config and signal handling.
+int safer_setup(const Config& cfg);
+
+// Parses and validates the command line, installs the signal handlers, then
+// calls safer_setup(). On -h, a bad command line or
 // a setup failure it records the exit code and requests shutdown
 // so the loop never runs.
 void safer_init(int argc, char** argv, Config& cfg);
 
 // One lap of the loop described above (steps A-D).
 void safer_pass(const Config& cfg);
+
+// True iff connected to indiserver and the getProperties request was sent.
+bool safer_connected();
 
 // True once a shutdown was requested (SIGINT/SIGTERM, -h, or a startup
 // failure); the loop in main() runs while this is false.

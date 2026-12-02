@@ -43,7 +43,7 @@ MINIZ_CFLAGS := -Wall -D_LARGEFILE64_SOURCE $(EXTRA_FLAGS)
 BUILD    := build
 TEST_DIR := ../test
 
-.PHONY: all debug test test-mailbox test-config test-lilxml test-archiver test-unpacker clean
+.PHONY: all debug libsafer test test-mailbox test-config test-lilxml test-archiver test-unpacker clean
 
 all: saf_local
 
@@ -80,8 +80,13 @@ LIB_OBJS    := $(BUILD)/mailbox.o $(BUILD)/wire_format.o \
                $(BUILD)/saf_log.o $(BUILD)/link_gate.o
 VENDOR_OBJS := $(BUILD)/lilxml.o $(BUILD)/base64.o $(BUILD)/miniz.o
 
-saf_local saf_local_debug: $(BUILD)/saf_local.o $(LIB_OBJS) $(VENDOR_OBJS)
+saf_local saf_local_debug: $(BUILD)/saf_local_main.o $(BUILD)/saf_local.o $(LIB_OBJS) $(VENDOR_OBJS)
 	$(CXX) $(CXXFLAGS) $^ -o $@
+
+# Everything except main(): static library for the MagAOX app (../magaox/).
+libsafer: $(BUILD)/libsafer.a
+$(BUILD)/libsafer.a: $(BUILD)/saf_local.o $(LIB_OBJS) $(VENDOR_OBJS)
+	rm -f $@ && ar rcs $@ $^
 
 # --- tests (each links only the objects it actually needs) ---
 

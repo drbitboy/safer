@@ -352,3 +352,12 @@ takes only a `MailboxElement` (no separate bool) and derives the
   socket/`select()` plumbing itself — no running `indiserver` is
   available in this environment to actually connect to.
 - Anything BLOB-related (explicitly out of scope per the design doc).
+
+## MagAO-X app
+
+`magaox/` holds `safer_local`, a `MagAOXApp<false>` wrapper around the same
+code (`make libsafer` builds the library it links). `main()` now lives in
+`app/saf_local_main.cpp`; `app/saf_local.cpp` has `safer_setup()`,
+`safer_init()`, `safer_pass()`, `safer_connected()`, `safer_done()` and
+`safer_shutdown()`. See `magaox/README.md` for what is and isn't verified.
+
