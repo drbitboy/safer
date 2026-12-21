@@ -20,6 +20,13 @@ Options (config file keys at top level; command line `--key=value`): `inboundDir
 `safer.v` (`-v`, `-vv`, or `v=1,2` under `[safer]`). Name = the framework's
 `-n/--name`; the pause between laps = the framework's `loopPause` (`-p`, ns).
 
+## Config files
+
+`config/safer_ground.conf` and `config/safer_flight.conf` (install in
+`/opt/MagAOX/config/`, run as `safer_local -n safer_ground` etc.) differ only in
+the app name. Directories are `/opt/MagAOX/sys/<name>/{inbound,outbound}` with the
+archive directories in their `link/` subdirectories.
+
 ## Build
 
 Not wired into the MagAO-X build. To try it: build the library (`make libsafer` in
