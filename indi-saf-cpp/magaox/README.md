@@ -27,6 +27,31 @@ Options (config file keys at top level; command line `--key=value`): `inboundDir
 the app name. Directories are `/opt/MagAOX/sys/<name>/{inbound,outbound}` with the
 archive directories in their `link/` subdirectories.
 
+## Install and first start
+
+Observed on a MagAO-X machine (account `xsup`, group `xsup`, umask `002`):
+
+- Install the binary setuid root, as for other MagAO-X apps:
+  `sudo install safer_local /opt/MagAOX/bin --mode=4755 --owner=root`.
+  `MagAOXApp` steps down to the real uid at startup and elevates only to create
+  `/opt/MagAOX/sys/<name>/` and its `pid` file (`mkStatusDir()`, `lockPID()`).
+- No manual directory creation is needed. The elevated `mkdir` makes
+  `sys/<name>/` owned `root:xsup`; with umask 002 the mode is `775`, so the app,
+  running as `xsup`, creates `inbound/`, `outbound/` and the link directories
+  through group write. With a umask of 022 the mode would be `755` and those
+  creations would fail (inferred from the mode arithmetic; not tested).
+- The very first start prints three lines from the resurrector, not from
+  `safer_local`:
+  `MagAOXPathUtils::make_dirs, mkdir error: Permission denied`,
+  `MagAOXPathUtils::make_dirs, outside loop: Permission denied` and
+  `ERROR: stdout_stderr_redirect('<name>'); lasttep=1; errno=13[Permission denied]`.
+  The resurrector redirects the app's stdout/stderr into `sys/<name>/outputs`
+  before the app exists to create `sys/<name>/`, and runs unprivileged. The app
+  starts anyway; later starts redirect normally.
+- The link directories are created lazily by the archiver and unpacker (`create_directories`
+  in `archiveOutbound` / the unpacker), so `outbound/link` may not exist until the
+  first pass that reaches them. Not checked against every code path.
+
 ## Build
 
 Not wired into the MagAO-X build. To try it: build the library (`make libsafer` in
