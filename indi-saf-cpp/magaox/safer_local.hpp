@@ -148,8 +148,10 @@ public:
 inline
 safer_local::safer_local() : MagAOXApp(MAGAOX_CURRENT_SHA1, MAGAOX_REPO_MODIFIED)
 {
-   //Use the safer_local.conf config file
-   m_configBase = "safer_local";
+   // NOTE: do NOT set m_configBase. It names a *shared base* config file
+   // (xindiserver uses "sshTunnels"); setting it makes the framework look
+   // for /opt/MagAOX/config/<m_configBase>.conf in addition to the
+   // per-instance <name>.conf (e.g. safer_ground.conf).
 
    //Default 0.1s: saf::safer_pass() waits up to 100 ms in select()
    m_loopPause = 100000000;

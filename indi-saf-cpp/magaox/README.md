@@ -7,7 +7,7 @@ modeled on `apps/xindiserver/xindiserver.hpp` from
 
 | Routine | What it does |
 |---|---|
-| `safer_local()` | `m_configBase = "safer_local"`, `m_loopPause` = 0.1 s |
+| `safer_local()` | `m_loopPause` = 0.1 s (no `m_configBase`: the config file is `<name>.conf` only) |
 | `setupConfig()` / `loadConfig()` | `config.add(...)` / `config(...)` for the options below |
 | `init_safer_local()` | builds `saf::Config`, validates it, routes stderr into a pipe, starts the log thread, calls `saf::safer_setup()` |
 | `_saferLogThreadStart()` / `saferLogThreadStart()` / `saferLogThreadExec()` | log-capture thread: reads the pipe, one line at a time |
