@@ -31,9 +31,11 @@ archive directories in their `link/` subdirectories.
 
 Observed on a MagAO-X machine (account `xsup`, group `xsup`, umask `002`):
 
-- Install the binary setuid root, as for other MagAO-X apps:
-  `sudo install safer_local /opt/MagAOX/bin --mode=4755 --owner=root`.
-  `MagAOXApp` steps down to the real uid at startup and elevates only to create
+- Install the binary setuid root, as for other MagAO-X apps. In
+  `MagAOX/apps/safer_local/`, `make install` does this, running
+  `sudo install safer_local /opt/MagAOX/bin --mode=4755 --owner=root`
+  (the command as reported by the app's author; the Makefile's install rule
+  was not inspected here). `MagAOXApp` steps down to the real uid at startup and elevates only to create
   `/opt/MagAOX/sys/<name>/` and its `pid` file (`mkStatusDir()`, `lockPID()`).
 - No manual directory creation is needed. The elevated `mkdir` makes
   `sys/<name>/` owned `root:xsup`; with umask 002 the mode is `775`, so the app,
